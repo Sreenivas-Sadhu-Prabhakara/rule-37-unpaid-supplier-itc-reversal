@@ -99,6 +99,7 @@
           <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="pay-amount" inputmode="decimal" placeholder="e.g. 50,000.00" required></div>
         </div>
       </div>
+      <p class="hint">TDS deducted from the payment (income-tax TDS, or GST TDS): whether it counts as paid to the supplier for rule 37 is not settled. Rule 37 deems only Schedule I supplies and s.15(2)(b) amounts paid, and no circular on TDS was found. This tool counts only the amount you type here, so a bank transfer net of TDS leaves the TDS share unpaid and reversed. Decide with your practitioner whether to include it.</p>
       <div class="row2">
         <div class="field">
           <label for="pay-ref">Reference <span class="hint">UTR, cheque no.</span></label>
@@ -148,7 +149,7 @@
   <!-- ───────── import ───────── -->
   <section class="card panel" id="panel-import" hidden>
     <h2>Import the purchase register</h2>
-    <p class="hint">A CSV with a heading line. Needed on each row: invoice number, invoice date, invoice value including tax, and the credit you took (IGST, CGST, SGST, Cess). Optional: supplier GSTIN and name, the date credit was taken, Reverse charge (Y/N), Schedule I (Y/N), Deemed paid under s.15(2)(b), Amount paid and Payment date.</p>
+    <p class="hint">A CSV with a heading line. Needed on each row: invoice number, invoice date, invoice value including tax, and the credit you took (IGST, CGST, SGST, Cess). Optional: supplier GSTIN and name, the date credit was taken, Reverse charge (Y/N), Schedule I (Y/N), Deemed paid under s.15(2)(b), Amount paid and Payment date. Amount paid is counted exactly as written: TDS deducted from it is not added (see Payments).</p>
     <p class="hint">Dates are read day first: 05/02/2027 is 5 February. Amounts may use 1,18,000 or 118,000 grouping; anything else, such as 1,5, is refused rather than guessed. If any row cannot be used, nothing is imported and every bad row is listed.</p>
     <div class="field">
       <label for="import-file">CSV file</label>

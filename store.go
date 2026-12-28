@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -48,11 +49,28 @@ func OpenStore(path string) (*Store, error) {
 		// An empty file is a cut-off one, not a new register. Opening it as new would hide the loss.
 		return nil, fmt.Errorf("the data file %s is empty: put your backup copy in its place, or delete the file to start a new register", absolute)
 	}
+	// JSON that is not this tool's register (null, or another tool's file given
+	// by mistake) must not open as an empty register that the next save overwrites.
+	if t := bytes.TrimSpace(raw); len(t) == 0 || t[0] != '{' {
+		return nil, fmt.Errorf("the data file %s is not a register saved by this tool: check the -data path, or restore your backup copy", absolute)
+	}
 	loaded := itc.New()
-	if err := json.Unmarshal(raw, loaded); err != nil {
-		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(loaded); err != nil {
+		return nil, fmt.Errorf("the data file %s is not a register saved by this tool (%w): check the -data path, or restore your backup copy", absolute, err)
 	}
 	loaded.Normalise()
+	// A hand-edited figure the engine cannot use (an invoice value of 0 reads as
+	// "paid in time") is refused here, not shown as an answer.
+	if err := loaded.Settings.Validate(); err != nil {
+		return nil, fmt.Errorf("the data file %s has settings this tool cannot use: %w", absolute, err)
+	}
+	for _, inv := range loaded.Invoices {
+		if err := inv.Check(); err != nil {
+			return nil, fmt.Errorf("the data file %s has invoice %q that this tool cannot work with: %w. Restore your backup copy", absolute, inv.Number, err)
+		}
+	}
 	s.register = loaded
 	return s, nil
 }

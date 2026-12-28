@@ -429,3 +429,37 @@ func TestInvoiceKeyMatchesLookAlikes(t *testing.T) {
 		t.Fatalf("%s %s %s", a, b, c)
 	}
 }
+
+// Review: the docs page's worked example says the tests check its figures. This
+// runs it exactly: ₹2,36,000 invoice of 10 June 2026, ₹18,000 CGST + ₹18,000
+// SGST taken in the June return filed 20 July; ₹1,00,000 paid 15 August and
+// ₹36,000 on 28 December 2026.
+func TestDocsWorkedExample(t *testing.T) {
+	today := D(2027, 1, 5)
+	r := confirmed(Monthly, 20, FromCreditTaken)
+	inv := Invoice{Supplier: "Example Traders", Number: "ET/9", Date: D(2026, 6, 10), Value: 23600000,
+		ITC: Heads{CGST: 1800000, SGST: 1800000}, CreditTaken: D(2026, 7, 20)}
+	inv.ID = InvoiceKey(inv.GSTIN, inv.Supplier, inv.Number, inv.Date)
+	r.Invoices = append(r.Invoices, inv)
+	pay(t, r, inv.ID, D(2026, 8, 15), 10000000, today)
+	pay(t, r, inv.ID, D(2026, 12, 28), 3600000, today)
+	x := result(Evaluate(r, today), inv.ID)
+	if !x.Day180.Equal(D(2026, 12, 7)) || x.Unpaid180 != 13600000 || x.Reversal.CGST != 1037288 || x.Reversal.SGST != 1037288 {
+		t.Fatalf("day 180 %v, unpaid %v, reversal %+v", x.Day180, x.Unpaid180, x.Reversal)
+	}
+	if x.ReversalPeriod.Key() != "2027-01" || !x.ReversalDue.Equal(D(2027, 2, 20)) {
+		t.Fatalf("reversal in %s due %v", x.ReversalPeriod.Key(), x.ReversalDue)
+	}
+	if x.Interest.Days != 215 || x.Interest.Amount.CGST != 109981 || x.Interest.Amount.Total() != 219962 {
+		t.Fatalf("interest %d days %+v", x.Interest.Days, x.Interest.Amount)
+	}
+	if len(x.Reclaims) != 1 || x.Reclaims[0].Period.Key() != "2027-01" || !x.Reclaims[0].Deferred || x.Reclaims[0].Amount.CGST != 274576 {
+		t.Fatalf("re-claims %+v", x.Reclaims)
+	}
+	for basis, days := range map[Basis]int{FromDay181: 75, OnlyIfLate: 0} {
+		r.Settings.Basis = basis
+		if d := result(Evaluate(r, today), inv.ID).Interest.Days; d != days {
+			t.Errorf("%s: %d days, want %d", basis, d, days)
+		}
+	}
+}

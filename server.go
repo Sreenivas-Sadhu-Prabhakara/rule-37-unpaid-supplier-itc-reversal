@@ -84,6 +84,9 @@ func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {
 	if out.Report.Periods == nil {
 		out.Report.Periods = []itc.PeriodEntry{}
 	}
+	if out.Report.Calendar == nil {
+		out.Report.Calendar = []itc.Event{}
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 

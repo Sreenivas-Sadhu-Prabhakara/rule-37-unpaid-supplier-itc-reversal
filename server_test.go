@@ -192,3 +192,70 @@ func TestFailedSaveChangesNothingInMemory(t *testing.T) {
 		t.Fatalf("a failed save left due day %d in memory (err %v)", due, err)
 	}
 }
+
+// Review: on a new, empty register the state sent "calendar": null, so the page
+// threw "Cannot read properties of null" on first launch and never drew Settings.
+func TestEmptyRegisterSendsNoNullLists(t *testing.T) {
+	s, _ := newTestServer(t, time.Date(2027, 3, 25, 9, 0, 0, 0, time.Local))
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest("GET", "/api/state", nil))
+	var raw struct {
+		Report map[string]json.RawMessage `json:"report"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"invoices", "periods", "calendar"} {
+		if v := string(raw.Report[k]); v != "[]" {
+			t.Errorf("empty register: report.%s = %s, want []", k, v)
+		}
+	}
+}
+
+// Review: a data file that is JSON but not this tool's register (null, or
+// another tool's file given by mistake) opened as an empty register, and the
+// first save then overwrote it. One with an impossible invoice (value 0) opened
+// and showed it as paid in time, so nothing reversed.
+func TestForeignOrImpossibleDataFileIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	bad := map[string]string{
+		"null":           "null",
+		"another tool's": `{"permits":[{"name":"FSSAI licence","expires":"2027-01-01"}]}`,
+		"value 0":        `{"settings":{"frequency":"monthly","dueDay":20,"rateBP":1800,"basis":"credit-taken","confirmed":{}},"invoices":[{"id":"x","supplier":"S","number":"A1","date":"2026-01-01","value":0,"itc":{"igst":10000,"cgst":0,"sgst":0,"cess":0}}]}`,
+		"bad basis":      `{"settings":{"frequency":"monthly","dueDay":20,"rateBP":1800,"basis":"whenever","confirmed":{}}}`,
+	}
+	for name, content := range bad {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "")+".json")
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := OpenStore(path); err == nil {
+			t.Errorf("%s data file opened as a register", name)
+		}
+		if got, _ := os.ReadFile(path); string(got) != content {
+			t.Errorf("%s data file was changed", name)
+		}
+	}
+	// A file this tool saved still opens.
+	s, path := newTestServer(t, time.Date(2027, 3, 25, 9, 0, 0, 0, time.Local))
+	if code := call(t, s, "POST", "/api/import", register, nil); code != 200 {
+		t.Fatalf("import %d", code)
+	}
+	if _, err := OpenStore(path); err != nil {
+		t.Fatalf("the tool's own file was refused: %v", err)
+	}
+}
+
+// Review: income-tax or GST TDS deducted from a payment is not counted as paid
+// unless the user includes it, and no source settles whether it counts. The
+// payment form must say so where the amount is typed.
+func TestPaymentFormRaisesTDS(t *testing.T) {
+	s, _ := newTestServer(t, time.Date(2027, 3, 25, 9, 0, 0, 0, time.Local))
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	page := rec.Body.String()
+	i := strings.Index(page, `id="pay-amount"`)
+	if i < 0 || !strings.Contains(page[i:i+1200], "TDS") || !strings.Contains(page[i:i+1200], "not settled") {
+		t.Error("the payment amount field does not raise TDS as an unsettled question")
+	}
+}
