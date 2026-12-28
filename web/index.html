@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Rule 37 Unpaid-Supplier ITC Reversal &amp; Reclaim Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Rule 37 ITC Tracker <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">GST · India</p>
+    <h1>Unpaid-supplier ITC reversal and re-claim tracker</h1>
+    <p class="lede">Pay a supplier late and the credit you already took comes back out. This puts every purchase invoice on the 180-day clock, works out the share to reverse and the interest, writes the rule 37 lines of each GSTR-3B, and restores the credit in the return for the period you pay.</p>
+    <div class="who">
+      <span class="pill">Traders, contractors, job workers who pay on credit</span>
+      <span class="pill reg">CGST s.16(2) 2nd proviso · Rule 37 · s.50</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="draft-banner" id="draft-banner" hidden></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="clock" aria-pressed="true">180-day clock</button>
+    <button type="button" data-tab="returns" aria-pressed="false">GSTR-3B entries</button>
+    <button type="button" data-tab="payments" aria-pressed="false">Payments</button>
+    <button type="button" data-tab="import" aria-pressed="false">Import register</button>
+    <button type="button" data-tab="calendar" aria-pressed="false">Calendar</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── clock ───────── -->
+  <section class="card panel" id="panel-clock">
+    <h2>Every invoice on the 180-day clock, most urgent first</h2>
+    <div class="counts" id="counts"></div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Invoices on the 180-day clock">
+      <table class="breakdown stack" id="clock-table">
+        <thead><tr>
+          <th>Status</th><th>Supplier · invoice</th><th>Invoice date</th><th>Day 180</th><th class="num">Days left</th>
+          <th class="num">Unpaid now (₹)</th><th class="num">Credit at risk / reversed (₹)</th><th>Reversal return</th><th class="num">Re-claimed (₹)</th><th class="num">Interest (₹)</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="clock-empty" hidden>No invoices yet, so nothing has been checked. An empty list is not "nothing to reverse": import your purchase register under <strong>Import register</strong>.</p>
+    <p class="note">Day 180 is the invoice date plus 180 days: the 180 days are counted from the day after the invoice date. Paid on day 180 is in time. Only what is unpaid at the end of day 180 reverses, as a share of the credit: credit × unpaid ÷ invoice value including tax. Reverse-charge and Schedule I invoices are off the clock (rule 37(1)).</p>
+    <div class="btnrow"><a class="btn ghost" href="api/invoices.csv">Download the invoice clock (CSV)</a></div>
+  </section>
+
+  <!-- ───────── returns ───────── -->
+  <section class="card panel" id="panel-returns" hidden>
+    <h2>Rule 37 lines of each GSTR-3B</h2>
+    <p class="hint">Reversals go in <strong>table 4(B)(2)</strong>, re-claims in <strong>table 4(A)(5)</strong> and again in <strong>table 4(D)(1)</strong> (Circular 170/02/2022-GST). A re-claim is never placed in a return earlier than its own reversal. Interest is indicative: when it starts is disputed, and you choose the basis under Settings.</p>
+    <div id="periods"></div>
+    <p class="empty" id="periods-empty" hidden>No return period has a rule 37 entry yet. That is only reassuring if every purchase invoice on which you took credit has been imported.</p>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/gstr3b.csv">Download the entries (CSV)</a>
+      <button class="btn ghost" type="button" id="print">Print</button>
+    </div>
+    <p class="note">This is the tool's own working paper, not a portal upload. Check every figure against your books before you file. Amounts are shown exact and rounded to the rupee per head as CGST section 170 rounds sums payable; an amount under 50 paise rounds to nil, and the exact figure is kept beside it.</p>
+  </section>
+
+  <!-- ───────── payments ───────── -->
+  <section class="card panel" id="panel-payments" hidden>
+    <h2>Record a payment to a supplier</h2>
+    <form id="pay-form" class="form-grid">
+      <div class="field">
+        <label for="pay-invoice">Invoice</label>
+        <select id="pay-invoice" required><option value="">Choose an invoice</option></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pay-date">Date the supplier was paid <span class="hint">not the day you type it in</span></label>
+          <div class="inp"><input type="date" id="pay-date" required></div>
+        </div>
+        <div class="field">
+          <label for="pay-amount">Amount paid, rupees <span class="hint">value and tax together</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="pay-amount" inputmode="decimal" placeholder="e.g. 50,000.00" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pay-ref">Reference <span class="hint">UTR, cheque no.</span></label>
+          <input type="text" id="pay-ref" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="pay-note">Note</label>
+          <input type="text" id="pay-note" maxlength="200">
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Record payment</button></div>
+    </form>
+
+    <h3 class="sub">Payment log</h3>
+    <p class="hint">Entries are never edited or deleted. To fix one, record a correction: it supersedes the original, which stays visible. A correction of nil voids the payment.</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Payment log">
+      <table class="breakdown stack" id="pay-table">
+        <thead><tr><th>No.</th><th>Invoice</th><th>Paid on</th><th class="num">Amount (₹)</th><th>Reference · note</th><th>Recorded</th><th>State</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="pay-empty" hidden>No payments recorded.</p>
+
+    <form id="fix-form" class="card fix" hidden>
+      <h3 class="sub" id="fix-title">Correct payment</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="fix-date">Correct payment date</label>
+          <div class="inp"><input type="date" id="fix-date" required></div>
+        </div>
+        <div class="field">
+          <label for="fix-amount">Correct amount, rupees <span class="hint">0 voids it</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="fix-amount" inputmode="decimal" required></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fix-note">Why it is being corrected</label>
+        <input type="text" id="fix-note" maxlength="200" required>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Record correction</button>
+        <button class="btn ghost" type="button" id="fix-cancel">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── import ───────── -->
+  <section class="card panel" id="panel-import" hidden>
+    <h2>Import the purchase register</h2>
+    <p class="hint">A CSV with a heading line. Needed on each row: invoice number, invoice date, invoice value including tax, and the credit you took (IGST, CGST, SGST, Cess). Optional: supplier GSTIN and name, the date credit was taken, Reverse charge (Y/N), Schedule I (Y/N), Deemed paid under s.15(2)(b), Amount paid and Payment date.</p>
+    <p class="hint">Dates are read day first: 05/02/2027 is 5 February. Amounts may use 1,18,000 or 118,000 grouping; anything else, such as 1,5, is refused rather than guessed. If any row cannot be used, nothing is imported and every bad row is listed.</p>
+    <div class="field">
+      <label for="import-file">CSV file</label>
+      <input type="file" id="import-file" accept=".csv,text/csv">
+    </div>
+    <div class="field">
+      <label for="import-text">Or paste the CSV here</label>
+      <textarea id="import-text" rows="7" spellcheck="false" placeholder="Supplier GSTIN,Supplier name,Invoice no,Invoice date,Invoice value,IGST,CGST,SGST,Cess,Credit taken on"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="import-go">Import</button>
+      <a class="btn ghost" href="api/template.csv">Download a blank template</a>
+    </div>
+    <div id="import-result"></div>
+  </section>
+
+  <!-- ───────── calendar ───────── -->
+  <section class="card panel" id="panel-calendar" hidden>
+    <h2>Dates that matter</h2>
+    <p class="hint">Day-180 deadlines within 30 days (a convention of this tool), every return with a rule 37 entry, and two yearly dates for each financial year you have invoices in. Rule 37A — credit reversed because the <em>supplier</em> did not file — is released by a different event and is not tracked here; its dates are listed so they are not missed.</p>
+    <ul class="cal" id="calendar"></ul>
+    <p class="empty" id="calendar-empty" hidden>Nothing on the calendar: no invoices imported.</p>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Figures the arithmetic depends on</h2>
+    <p class="hint">Until you tick each one as checked against current rules, every working paper is stamped DRAFT and no period can be marked filed. Changing a figure un-ticks it.</p>
+    <form id="settings-form">
+      <div class="row2">
+        <div class="field">
+          <label for="set-frequency">GSTR-3B filing</label>
+          <select id="set-frequency">
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly (QRMP scheme)</option>
+          </select>
+          <label class="tick"><input type="checkbox" id="ok-frequency"> Checked</label>
+        </div>
+        <div class="field">
+          <label for="set-dueday">GSTR-3B due day <span class="hint">monthly: 20th; quarterly: 22nd or 24th by State</span></label>
+          <div class="inp"><input type="number" id="set-dueday" min="1" max="28" step="1"></div>
+          <label class="tick"><input type="checkbox" id="ok-dueDay"> Checked</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="set-rate">Interest rate, % a year <span class="hint">section 50: 18%</span></label>
+        <div class="inp has-suf"><input type="text" id="set-rate" inputmode="decimal"><span class="suf">%</span></div>
+        <label class="tick"><input type="checkbox" id="ok-rate"> Checked</label>
+      </div>
+      <fieldset class="field basis">
+        <legend>Interest starts <span class="disputed">disputed — no official ruling</span></legend>
+        <div id="basis-options"></div>
+        <p class="hint">Rule 37(1) says only "along with interest payable thereon under section 50". Practitioners differ on the start date. Section 50(3) charges wrongly taken credit once it is used, so on the first basis enter the date the credit was used if it is later than the date taken. Decide this with your practitioner.</p>
+        <label class="tick"><input type="checkbox" id="ok-basis"> Checked</label>
+      </fieldset>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <p class="note">Everything is kept in one file on this computer, shown in the top bar. Nothing is sent anywhere. Anyone who can read that file can read your purchases and payments.</p>
+    <p class="note">Related Open MSME tools: <a href="https://sreenivas-sadhu-prabhakara.github.io/rule-37-180-day-itc/">Rule 37 180-day payment planner</a> (which supplier to pay first to protect the most credit), <a href="https://sreenivas-sadhu-prabhakara.github.io/gstr2b-itc-reconciler/">GSTR-2B ITC reconciler</a> (did the supplier report the invoice), <a href="https://sreenivas-sadhu-prabhakara.github.io/msme-samadhaan-delayed-payment-interest/">MSME Samadhaan delayed-payment interest</a> (the supplier's 45-day claim — a different law).</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licensed · not tax advice; files nothing</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

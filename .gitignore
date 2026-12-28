@@ -1,0 +1,17 @@
+# the built binary
+/rule-37-unpaid-supplier-itc-reversal
+/rule-37-unpaid-supplier-itc-reversal.exe
+
+# the register: a business's purchases and supplier payments, never commit it
+*-data.json
+*-data.json.tmp-*
+
+# scratch and test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

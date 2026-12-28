@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Rule 37 Unpaid-Supplier ITC Reversal &amp; Reclaim Tracker · Open MSME</title>
+<meta name="description" content="A free, offline tool for Indian GST-registered businesses: it puts every purchase invoice on the rule 37 180-day clock, works out the credit to reverse and the interest, writes the GSTR-3B table 4(B)(2) and 4(A)(5) lines, and restores the credit in the month the supplier is paid.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Rule 37 ITC Tracker <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">GST · India</p>
+    <h1>Unpaid-supplier ITC reversal and re-claim tracker</h1>
+    <p class="lede">Claim credit on a purchase, then pay the supplier late, and the credit comes back out with interest. Most small firms do not watch the 180-day clock invoice by invoice, and an audit finds it for them. This tool watches it.</p>
+    <div class="who">
+      <span class="pill">Traders, contractors, job-work chains</span>
+      <span class="pill reg">CGST s.16(2) 2nd proviso · Rule 37 · s.50</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>180-day countdown</h3><p>Every invoice from your purchase register, with day 180, days left, what is unpaid and the credit at risk.</p></div>
+      <div class="feat"><h3>Proportional reversal</h3><p>Only the unpaid share reverses, head by head: credit × unpaid ÷ invoice value including tax.</p></div>
+      <div class="feat"><h3>GSTR-3B lines</h3><p>Table 4(B)(2) reversals and 4(A)(5)/4(D)(1) re-claims per return period, exact and rounded to the rupee.</p></div>
+      <div class="feat"><h3>Automatic re-claim</h3><p>Record a payment and the credit comes back in the return for that period, never before its own reversal.</p></div>
+      <div class="feat"><h3>Interest, honestly</h3><p>Section 50 at 18% a year. The start date is disputed, so you choose the basis and the dates are shown.</p></div>
+      <div class="feat"><h3>Filed stays filed</h3><p>Mark a return filed and its figures are frozen. A late-typed payment that would change them is flagged with the difference.</p></div>
+    </div>
+
+    <h2>A worked example (made up)</h2>
+    <p>The names and numbers here are invented to show the arithmetic. Do not copy them.</p>
+    <p>A monthly filer buys goods from a supplier on 10 June 2026. The invoice is ₹2,36,000: ₹2,00,000 of goods plus ₹18,000 CGST and ₹18,000 SGST. The credit is taken in the June return, filed 20 July 2026. ₹1,00,000 is paid on 15 August 2026.</p>
+    <ol class="steps">
+      <li><strong>Day 180</strong> is 10 June + 180 days = <strong>7 December 2026</strong>. ₹1,36,000 is still unpaid at the end of that day.</li>
+      <li><strong>Reversal</strong>, per head: ₹18,000 × 1,36,000 ÷ 2,36,000 = ₹10,372.88 CGST and ₹10,372.88 SGST, so ₹20,745.76 in table 4(B)(2). Rounded per head under s.170 that is ₹10,373 + ₹10,373.</li>
+      <li><strong>Which return</strong>: day 180 falls in the December 2026 period, so the reversal goes in the return for the period <em>immediately following</em>, January 2027, due 20 February 2027.</li>
+      <li><strong>Interest</strong>, on the basis "from the date credit was taken", to that due date: 20 July 2026 to 20 February 2027 is 215 days. ₹10,372.88 × 18% × 215 ÷ 365 = ₹1,099.81 per head, ₹2,199.62 in all. On the "from day 181" basis it is 75 days, and on "only if late" it is nil when filed on time.</li>
+      <li><strong>Re-claim</strong>: ₹36,000 is paid on 28 December 2026. ₹18,000 × 36,000 ÷ 2,36,000 = ₹2,745.76 per head comes back. December is earlier than the January return that carries the reversal, so the re-claim is put in that same January return, in table 4(A)(5) and 4(D)(1).</li>
+    </ol>
+    <p>The tool's own tests check these same figures, and they were checked again by hand in a browser.</p>
+
+    <h2>How to run it</h2>
+<pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/rule-37-unpaid-supplier-itc-reversal.git
+cd rule-37-unpaid-supplier-itc-reversal
+go build -o rule-37-unpaid-supplier-itc-reversal .
+./rule-37-unpaid-supplier-itc-reversal -addr 127.0.0.1:8080 -data ./rule-37-data.json</code></pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. Download the blank template, fill it from your purchase register and import it. Dates are read day first, and amounts can be written 1,18,000 or 118,000. If any row is unreadable, nothing is imported and every bad row is listed.</p>
+
+    <h2>What it will not do</h2>
+    <ul>
+      <li>File anything, or give tax advice. The GSTR-3B lines are the tool's own working paper. Check them against your books.</li>
+      <li>Settle the interest question. No official ruling says when Rule 37 interest starts, so the tool shows the figure on the basis you choose.</li>
+      <li>Track Rule 37A, where the <em>supplier</em> did not file. Its yearly dates are on the calendar only.</li>
+      <li>Send your data anywhere. Everything stays in one file on your computer.</li>
+    </ul>
+    <p class="note">Until you confirm each setting (filing frequency, due day, interest rate, interest basis) as checked against current rules, every working paper is stamped DRAFT and no return can be marked filed.</p>
+
+    <h2>Related tools</h2>
+    <ul>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/rule-37-180-day-itc/">Rule 37 180-day payment planner</a>: which supplier to pay first to protect the most credit.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/gstr2b-itc-reconciler/">GSTR-2B ITC reconciler</a>: did the supplier report the invoice?</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/msme-samadhaan-delayed-payment-interest/">MSME Samadhaan delayed-payment interest</a>: the supplier's own claim, under a different law.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licensed</span>
+    <a href="https://github.com/sreenivas-sadhu-prabhakara/rule-37-unpaid-supplier-itc-reversal">Source</a>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>
